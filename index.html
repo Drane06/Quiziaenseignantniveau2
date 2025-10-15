@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards IA Générative</title>
+    <style>
+        /* Styles généraux pour le corps de la page */
+        body {
+            font-family: 'Inter', sans-serif; /* Utilisation de la police Inter */
+            display: flex;
+            flex-direction: column; /* Organise le contenu en colonne (thèmes puis cartes) */
+            align-items: center; /* Centre les éléments horizontalement */
+            min-height: 100vh; /* Hauteur minimale de la page */
+            background-color: #FBF8F0; /* Couleur de fond selon la charte graphique (crème clair) */
+            padding: 20px; /* Espacement intérieur */
+            line-height: 1.6; /* Hauteur de ligne pour une meilleure lisibilité */
+        }
+
+        /* Conteneur pour les flashcards d'une thématique */
+        .theme-section {
+            width: 100%;
+            max-width: 1200px; /* Largeur maximale pour le contenu */
+            margin-bottom: 40px; /* Espacement entre les sections thématiques */
+            text-align: center; /* Centre le titre de la thématique */
+        }
+
+        .theme-title {
+            background-color: #5C5248; /* Couleur marron/gris foncé selon la charte graphique */
+            color: #fff; /* Texte blanc */
+            padding: 15px 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            font-size: 1.8em;
+            font-weight: bold;
+            display: inline-block; /* Permet au padding d'être appliqué correctement */
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .flashcards-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 25px; /* Espacement entre les cartes */
+        }
+
+        /* Conteneur de la flashcard pour gérer la perspective et le clic */
+        .flashcard-container {
+            perspective: 1200px; /* Définit la perspective pour l'effet 3D */
+            width: 320px; /* Largeur de chaque flashcard */
+            height: 220px; /* Hauteur de chaque flashcard */
+            cursor: pointer; /* Indique que l'élément est cliquable */
+            /* Ajout d'une ombre douce */
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            border-radius: 15px; /* Coins arrondis pour le conteneur */
+            background-color: transparent; /* Fond transparent pour le conteneur */
+        }
+
+        /* La flashcard elle-même, avec la transformation 3D */
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d; /* Permet aux éléments enfants d'être transformés en 3D */
+            transition: transform 0.8s ease-in-out; /* Transition fluide pour le retournement */
+            border-radius: 15px; /* Coins arrondis */
+            /* Par défaut, la carte est tournée pour afficher la question (verso) */
+            transform: rotateY(180deg);
+        }
+
+        /* Classe pour le retournement de la flashcard - affiche la réponse (recto) */
+        .flashcard.flipped {
+            transform: rotateY(0deg); /* Rotation à 0 degré pour afficher la face avant (réponse) */
+        }
+
+        /* Faces avant et arrière de la flashcard */
+        .flashcard-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden; /* Cache la face arrière quand elle n'est pas visible */
+            display: flex;
+            flex-direction: column; /* Pour aligner le contenu verticalement */
+            justify-content: center; /* Centre le contenu verticalement */
+            align-items: center; /* Centre le contenu horizontalement */
+            padding: 25px; /* Espacement intérieur */
+            box-sizing: border-box; /* Inclut le padding dans la largeur/hauteur */
+            border-radius: 15px; /* Coins arrondis */
+            text-align: center; /* Centre le texte */
+            word-wrap: break-word; /* Casse les mots longs pour éviter le débordement */
+            overflow: hidden; /* Cache le contenu qui déborde */
+        }
+
+        /* Style de la face avant (recto - réponse) */
+        .flashcard-front {
+            background-color: #FFFACD; /* Couleur jaune clair pour les réponses */
+            color: #5C5248; /* Couleur du texte des réponses selon la charte (marron/gris foncé) */
+            font-size: 1em; /* Taille de police réduite pour les réponses */
+            line-height: 1.4;
+            display: flex; /* Utilisation de flexbox pour le centrage */
+            align-items: center; /* Centre verticalement */
+            justify-content: center; /* Centre horizontalement */
+        }
+
+        /* Style de la face arrière (verso - question) */
+        .flashcard-back {
+            background-color: #5C5248; /* Couleur marron/gris foncé selon la charte graphique */
+            color: #fff; /* Texte blanc */
+            transform: rotateY(180deg); /* Positionne la face arrière à 180 degrés */
+            font-size: 1.2em; /* Taille de police légèrement plus grande pour les questions */
+            font-weight: bold; /* Texte en gras pour les questions */
+            line-height: 1.5;
+            display: flex; /* Utilisation de flexbox pour le centrage */
+            align-items: center; /* Centre verticalement */
+            justify-content: center; /* Centre horizontalement */
+            padding: 20px; /* Ajustement du padding */
+        }
+
+        /* Responsive design pour les petits écrans */
+        @media (max-width: 768px) {
+            .theme-title {
+                font-size: 1.5em;
+                padding: 12px 20px;
+                margin-bottom: 25px;
+            }
+            .flashcard-container {
+                width: 90%; /* Prend une plus grande partie de l'écran sur mobile */
+                height: 200px; /* Ajustement de la hauteur */
+            }
+            .flashcard-front {
+                font-size: 0.9em; /* Encore plus petit sur mobile pour les réponses */
+            }
+            .flashcard-back {
+                font-size: 1.1em; /* Ajustement sur mobile pour les questions */
+            }
+        }
+
+        @media (max-width: 480px) {
+            .theme-title {
+                font-size: 1.3em;
+                padding: 10px 15px;
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Section: Concepts Fondamentaux de l'IA Générative -->
+    <div class="theme-section">
+        <h2 class="theme-title">Concepts Fondamentaux de l'IA Générative</h2>
+        <div class="flashcards-grid">
+            <!-- Flashcard 1: LLM -->
+            <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped');">
+                <div class="flashcard">
+                    <div class="flashcard-face flashcard-front">
+                        Large Language Model. Un type de modèle d'IA entraîné sur d'énormes quantités de texte pour comprendre et générer du langage humain.
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        🗣️ Que signifie l'acronyme LLM ?
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flashcard 2: Modèle Génératif -->
+            <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped');">
+                <div class="flashcard">
+                    <div class="flashcard-face flashcard-front">
+                        L'objectif est de créer de nouvelles données (texte, images, audio, etc.) qui ressemblent aux données sur lesquelles il a été entraîné.
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        💡 Quel est l'objectif principal d'un modèle génératif ?
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flashcard 3: Chatbot -->
+            <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped');">
+                <div class="flashcard">
+                    <div class="flashcard-face flashcard-front">
+                        Un chatbot basé sur l'IA générative utilise des modèles de langage avancés pour comprendre les requêtes des utilisateurs et générer des réponses cohérentes, pertinentes et conversationnelles.
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        💬 Qu'est-ce qu'un chatbot basé sur l'IA générative ?
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section: Mécanismes et Techniques Clés -->
+    <div class="theme-section">
+        <h2 class="theme-title">Mécanismes et Techniques Clés</h2>
+        <div class="flashcards-grid">
+            <!-- Flashcard 4: Machine Learning -->
+            <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped');">
+                <div class="flashcard">
+                    <div class="flashcard-face flashcard-front">
+                        Un domaine de l'IA où les systèmes apprennent à partir de données pour s'améliorer, sans être explicitement programmés. L'IA Générative est une sous-catégorie du Machine Learning.
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        🧠 Qu'est-ce que le Machine Learning ?
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flashcard 5: Deep Learning -->
+            <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped');">
+                <div class="flashcard">
+                    <div class="flashcard-face flashcard-front">
+                        Le Deep Learning est une sous-catégorie du Machine Learning qui utilise des réseaux de neurones artificiels profonds pour apprendre des représentations complexes à partir de grandes quantités de données.
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        📊 Qu'est-ce que le Deep Learning et en quoi est-il fondamental pour l'IA générative ?
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flashcard 6: Traitement du Langage Naturel (TLN) -->
+            <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped');">
+                <div class="flashcard">
+                    <div class="flashcard-face flashcard-front">
+                        Le Traitement du Langage Naturel (TLN) est un domaine de l'IA qui permet aux ordinateurs de comprendre, d'interpréter et de générer du langage humain. Les LLM en sont une application majeure.
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        🌐 Qu'est-ce que le Traitement du Langage Naturel (TLN) et son rôle dans l'IA générative ?
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flashcard 7: RAG -->
+            <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped');">
+                <div class="flashcard">
+                    <div class="flashcard-face flashcard-front">
+                        Retrieval-Augmented Generation. Une technique qui combine la récupération d'informations pertinentes avec la génération de texte pour produire des réponses plus précises et factuelles.
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        📚 À quoi sert le RAG dans l'IA générative ?
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flashcard 8: Token -->
+            <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped');">
+                <div class="flashcard">
+                    <div class="flashcard-face flashcard-front">
+                        Une unité de texte que les modèles de langage utilisent pour traiter l'information. Il peut s'agir d'un mot entier, d'une partie de mot, d'un caractère ou d'un signe de ponctuation.
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        🧩 Qu'est-ce qu'un token dans le traitement du langage naturel ?
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flashcard 9: Tokenisation -->
+            <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped');">
+                <div class="flashcard">
+                    <div class="flashcard-face flashcard-front">
+                        La tokenisation est le processus de division d'un texte en unités plus petites, appelées "tokens", que le modèle d'IA peut analyser et comprendre.
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        ✂️ Comment la tokenisation prépare-t-elle le texte pour les modèles d'IA générative ?
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section: Défis et Applications -->
+    <div class="theme-section">
+        <h2 class="theme-title">Défis et Applications</h2>
+        <div class="flashcards-grid">
+            <!-- Flashcard 10: Prompt Engineering -->
+            <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped');">
+                <div class="flashcard">
+                    <div class="flashcard-face flashcard-front">
+                        L'art et la science de concevoir des requêtes (prompts) efficaces pour les modèles d'IA afin d'obtenir les résultats souhaités.
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        ✍️ Qu'est-ce que le Prompt Engineering ?
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flashcard 11: Biais -->
+            <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped');">
+                <div class="flashcard">
+                    <div class="flashcard-face flashcard-front">
+                        Un biais survient lorsque le modèle reproduit ou amplifie les préjugés et les inégalités présents dans ses données d'entraînement, ce qui peut mener à des résultats injustes ou inexacts.
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        ⚖️ Qu'est-ce qu'un biais dans le contexte de l'IA générative et pourquoi est-ce préoccupant ?
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flashcard 12: Hallucination (IA) -->
+            <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped');">
+                <div class="flashcard">
+                    <div class="flashcard-face flashcard-front">
+                        C'est lorsque le modèle d'IA génère des informations qui semblent plausibles mais qui sont fausses, inventées ou sans rapport avec les faits réels.
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        👻 Qu'est-ce qu'une "hallucination" dans le contexte des LLM ?
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
